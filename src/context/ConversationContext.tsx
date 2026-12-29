@@ -7,6 +7,8 @@ type ConversationValue = {
 	conversations: Conversation[];
 	startConversation: (text: string) => string; // returns the new id
 	addMessage: (id: string, message: ChatMessage) => void;
+	ask: (id: string, text: string) => void; // finds Hugo's answer and adds it to the conversation
+	pending: string[]; // ids of conversations waiting for an answer
 };
 
 export const ConversationContext = createContext<ConversationValue | null>(null);

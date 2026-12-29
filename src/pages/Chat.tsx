@@ -1,21 +1,20 @@
 import { useEffect, useRef } from "react";
 import { Navigate, useParams } from "react-router";
 import { useConversations } from "../context/ConversationContext";
-import { ConversationPage, Message } from "../components";
-import { useLanguage } from "../context/LanguageContext";
+import { ConversationPage, Message, TypingIndicator } from "../components";
 
 export default function Chat() {
-	const { lang } = useLanguage();
 	const { id } = useParams();
-	const { conversations, addMessage } = useConversations();
+	const { conversations, addMessage, ask, pending } = useConversations();
 	const conversation = conversations.find((c) => c.id === id);
+	const isTyping = conversation ? pending.includes(conversation.id) : false;
 
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const count = conversation?.messages.length;
 
 	useEffect(() => {
 		bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, [count]);
+	}, [count, isTyping]);
 
 	if (!conversation)
 		return (
@@ -28,10 +27,9 @@ export default function Chat() {
 	return (
 		<ConversationPage
 			title={conversation.messages[0].text.slice(0, 40)}
-			onSend={async (text) => {
+			onSend={(text) => {
 				addMessage(conversation.id, { role: "user", text });
-				const { findAnswer } = await import("../chat/findAnswer");
-				addMessage(conversation.id, { role: "hugo", text: await findAnswer(text, lang) });
+				ask(conversation.id, text);
 			}}>
 			{conversation.messages.map((m, i) => (
 				<Message
@@ -40,6 +38,7 @@ export default function Chat() {
 					{m.text}
 				</Message>
 			))}
+			{isTyping && <TypingIndicator />}
 			<div ref={bottomRef} />
 		</ConversationPage>
 	);

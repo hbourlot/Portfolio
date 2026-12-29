@@ -16,6 +16,20 @@
 	--color-fill-ghost-selected: rgba(0, 0, 0, 0.07);
 	--radius-base: 8px;
 	--font-voice: Georgia, "Times New Roman", serif;
+
+	--animate-typing: typing 1.2s ease-in-out infinite;
+	@keyframes typing {
+		0%,
+		80%,
+		100% {
+			opacity: 0.25;
+			transform: translateY(0);
+		}
+		40% {
+			opacity: 1;
+			transform: translateY(-2px);
+		}
+	}
 }
 
 /* Dark theme: same token names, so every Tailwind class (bg-surface-1, text-text-primary...) switches automatically. */

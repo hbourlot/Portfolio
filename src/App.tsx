@@ -7,6 +7,11 @@ import { LanguageContext, type Language } from "./context/LanguageContext";
 import { SidebarContext, useIsMobile } from "./context/SidebarContext";
 import { ConversationContext, type ChatMessage, type Conversation } from "./context/ConversationContext";
 
+const loadError: Record<Language, string> = {
+	en: "Sorry, I couldn't load my answers right now. Please try again in a moment.",
+	pt: "Desculpe, não consegui carregar minhas respostas agora. Tente de novo em instantes.",
+};
+
 function Layout() {
 	const isMobile = useIsMobile();
 	const [open, setOpen] = useState(!isMobile);
@@ -25,19 +30,33 @@ function Layout() {
 		} catch {}
 	}, [conversations]);
 
+	// Not saved to localStorage, so a reload never leaves a conversation stuck "typing".
+	const [pending, setPending] = useState<string[]>([]);
+
+	const addMessage = (id: string, message: ChatMessage) => {
+		setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: [...c.messages, message] } : c)));
+	};
+
+	const ask = (id: string, text: string) => {
+		setPending((prev) => [...prev, id]);
+		// Loaded on demand so the model code isn't part of the first page load.
+		import("./chat/findAnswer")
+			.then(({ findAnswer }) => findAnswer(text, lang))
+			.catch((err) => {
+				console.error(err);
+				return loadError[lang];
+			})
+			.then((answer) => addMessage(id, { role: "hugo", text: answer }))
+			.finally(() => setPending((prev) => prev.filter((p) => p !== id)));
+	};
+
 	const startConversation = (text: string) => {
 		const id = crypto.randomUUID();
 
 		setConversations((prev) => [{ id, messages: [{ role: "user", text }] }, ...prev]);
-		import("./chat/findAnswer").then(async ({ findAnswer }) => {
-			const answer = await findAnswer(text, lang);
-			addMessage(id, { role: "hugo", text: answer });
-		});
+		ask(id, text);
 
 		return id;
-	};
-	const addMessage = (id: string, message: ChatMessage) => {
-		setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages: [...c.messages, message] } : c)));
 	};
 	if (wasMobile !== isMobile) {
 		setWasMobile(isMobile);
@@ -46,7 +65,7 @@ function Layout() {
 	const [lang, setLanguage] = useState<Language>("en");
 
 	return (
-		<ConversationContext value={{ conversations, startConversation, addMessage }}>
+		<ConversationContext value={{ conversations, startConversation, addMessage, ask, pending }}>
 			<SidebarContext value={{ open, setOpen, isMobile }}>
 				<LanguageContext value={{ lang, setLanguage }}>
 					<div
