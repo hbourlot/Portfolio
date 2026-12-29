@@ -6,7 +6,6 @@ import { IconLayoutSidebar } from "@tabler/icons-react";
 import { LanguageContext, type Language } from "./context/LanguageContext";
 import { SidebarContext, useIsMobile } from "./context/SidebarContext";
 import { ConversationContext, type ChatMessage, type Conversation } from "./context/ConversationContext";
-import { findAnswer } from "./chat/findAnswer";
 
 function Layout() {
 	const isMobile = useIsMobile();
@@ -29,8 +28,11 @@ function Layout() {
 	const startConversation = (text: string) => {
 		const id = crypto.randomUUID();
 
-		const answer: ChatMessage = { role: "hugo", text: findAnswer(text, lang) };
-		setConversations((prev) => [{ id, messages: [{ role: "user", text }, answer] }, ...prev]);
+		setConversations((prev) => [{ id, messages: [{ role: "user", text }] }, ...prev]);
+		import("./chat/findAnswer").then(async ({ findAnswer }) => {
+			const answer = await findAnswer(text, lang);
+			addMessage(id, { role: "hugo", text: answer });
+		});
 
 		return id;
 	};

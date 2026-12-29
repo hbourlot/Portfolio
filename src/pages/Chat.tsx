@@ -3,7 +3,6 @@ import { Navigate, useParams } from "react-router";
 import { useConversations } from "../context/ConversationContext";
 import { ConversationPage, Message } from "../components";
 import { useLanguage } from "../context/LanguageContext";
-import { findAnswer } from "../chat/findAnswer";
 
 export default function Chat() {
 	const { lang } = useLanguage();
@@ -29,9 +28,10 @@ export default function Chat() {
 	return (
 		<ConversationPage
 			title={conversation.messages[0].text.slice(0, 40)}
-			onSend={(text) => {
+			onSend={async (text) => {
 				addMessage(conversation.id, { role: "user", text });
-				addMessage(conversation.id, { role: "hugo", text: findAnswer(text, lang) });
+				const { findAnswer } = await import("../chat/findAnswer");
+				addMessage(conversation.id, { role: "hugo", text: await findAnswer(text, lang) });
 			}}>
 			{conversation.messages.map((m, i) => (
 				<Message
